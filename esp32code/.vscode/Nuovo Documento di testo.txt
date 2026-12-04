@@ -1,0 +1,11 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Flash solo App 2 (0x240000)",
+            "type": "shell",
+            "command": "esptool.py --chip esp32s3 -p ${config:idf.port} write_flash 0x240000 ${workspaceFolder}/build/${workspaceFolderBasename}.bin",
+            "problemMatcher": []
+        }
+    ]
+}

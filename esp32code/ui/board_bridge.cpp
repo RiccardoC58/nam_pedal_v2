@@ -37,7 +37,7 @@ extern "C" const char* pedalboard_sd_action(void);
 
 // Defined in task.cpp: asks the Gea runtime for a repaint. The runtime owns the
 // render task, the panel and touch; nothing here draws or polls hardware.
-void s3_v1_ui_wake();
+/*void s3_v1_ui_wake();
 
 namespace {
 int screen{}, selected{}, parameter{};
@@ -794,6 +794,8 @@ void pbAction(double action, double index, double value) {
 // morning instead of its own would be wrong. Even then it only moves from the
 // home screen or the browser itself; interrupting a rename or a confirmation to
 // announce a card would be worse than saying nothing.
+
+
 extern "C" void coyopedal_ui_catalog_changed(const bool reveal) {
     coyopedal_models_rescan();
     browse_prefix.clear();
@@ -819,8 +821,10 @@ extern "C" void coyopedal_ui_touch() {
     browse_touch();
     frame();
 }
+*/
 
 extern "C" bool coyopedal_ui_init() {
+char error[64]{};
     coyopedal_controls_init();
     {
         panel_presets::init();
@@ -829,10 +833,10 @@ extern "C" bool coyopedal_ui_init() {
         if (panel_presets::error()[0])
             std::snprintf(error, sizeof error, "%s", panel_presets::error());
     }
-    ready = true;
-    frame();
-    return ready;
+//    frame();
+    return true;
 }
+/*
 extern "C" const char* coyopedal_ui_screen_name() {
     return coyopedal_pedal_dsp_tuner_active() ? "tuner"
            : screen == 1                      ? "models"
@@ -922,3 +926,4 @@ bool pedalboard_panel_mode(unsigned mode) {
     frame();
     return true;
 }
+*/

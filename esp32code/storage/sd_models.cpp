@@ -26,7 +26,7 @@
 extern coyopedal::pedal::Processor g_engine;
 namespace {
 using Model = coyopedal::pedal::Processor::Model;
-sdmmc_card_t* card{};
+//sdmmc_card_t* card{};
 bool attempted{};
 constexpr const char* directory = "/sdcard/nam";
 struct Free {

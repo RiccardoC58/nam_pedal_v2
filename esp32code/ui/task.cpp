@@ -17,7 +17,7 @@
 #include "storage/model_catalog.h"
 #include "storage/factory_presets.h"
 #include "drivers/flash_storage.h"
-#include "board_bridge.hpp"
+//#include "board_bridge.hpp"
 #include "board_ui.h"
 #include "control.h"
 #include "nam_audio/effects.h"
@@ -59,13 +59,12 @@ bool coyopedal_library_init();
 namespace {
 
 constexpr char kTag[] = "v1_ui";
-TaskHandle_t pump_task_handle{};
+//TaskHandle_t pump_task_handle{};
 std::atomic<std::uint32_t> ui_runs{};
 std::atomic<std::uint32_t> ui_notifies{};
 std::atomic<std::uint32_t> ui_tuner_waits{};
 std::atomic<bool> maintenance_screen{};
-char maintenance_ssid[33]{};
-char maintenance_detail[64]{"STARTING"};
+
 
 // Does anything actually reach the panel? The driver reports the panel ready
 // after a full-screen flush completes, so a blank screen can only mean the
@@ -73,7 +72,7 @@ char maintenance_detail[64]{"STARTING"};
 // "it mounted and painted nothing". These two numbers separate those: the node
 // count is the mounted tree, and countNonBlackPixels reads back the pixels the
 // panel was last given.
-void log_panel_census() {
+//void log_panel_census() {
     //const int nodes = gea::embedded::ui::TreeInspection::nodeCount();
     //const int painted = gea::platform::display::Display::countNonBlackPixels(true);
     //const auto* const canvas = gea::platform::display::Display::canvas();
@@ -81,13 +80,13 @@ void log_panel_census() {
              painted, canvas != nullptr ? canvas->width() : -1,
              canvas != nullptr ? canvas->height() : -1,
              gea::platform::display::Display::brightness());*/
-}
+//}
 
 // The tuner needs a steady pitch update, which is not a frame and does not
 // belong on the render task. 100 ms idle, 16 ms while the tuner is open.
-TaskHandle_t pump_task_storage{};
-bool node_ceiling_warned{};
+//TaskHandle_t pump_task_storage{};
 
+/*
 void pump_task(void*) {
     while (true) {
         ui_runs.fetch_add(1U, std::memory_order_relaxed);
@@ -109,11 +108,6 @@ void pump_task(void*) {
         // budget is deliberate -- but a silent overrun would corrupt style state, so
         // say so once the tree gets within a quarter of the ceiling. Silent in the
         // normal case: this must not pollute the maintenance log ring.
-/*        if (!node_ceiling_warned && gea::embedded::ui::TreeInspection::nodeCount() > 120) {
-            node_ceiling_warned = true;
-            ESP_LOGW(kTag, "UI tree reached %d nodes against a GEA_EMBEDDED_MAX_NODES of 160",
-                     gea::embedded::ui::TreeInspection::nodeCount());
-        }*/
         TickType_t wait = pdMS_TO_TICKS(100);
             if (coyopedal_pedal_dsp_tuner_active()) {
                 coyopedal_tuner_update();
@@ -125,15 +119,12 @@ void pump_task(void*) {
             ui_notifies.fetch_add(1U, std::memory_order_relaxed);
     }
 }
-
+*/
 bool initialize_ui() {
-    if (maintenance_screen) {
-        pedalboard_panel_network(maintenance_ssid, maintenance_detail);
-        return pedalboard_panel_maintenance_init();
-    }
+
     return coyopedal_library_init();
 }
-
+/*
 bool start_ui() {
     if (!initialize_ui())
         return false;
@@ -159,7 +150,7 @@ bool start_ui() {
     }
     return true;
 }
-
+*/
 } // namespace
 
 // The library is not the panel. The flash store, the model catalog, the preset
@@ -182,44 +173,33 @@ bool coyopedal_library_init() {
     coyopedal_ui_set_usb(COYOPEDAL_UI_USB_MOUNTED);
     return true;
 }
-
+/*
 bool s3_v1_ui_start() {
     maintenance_screen = false;
     return start_ui();
 }
 
-bool s3_v1_maintenance_status_start(const char* const ssid) {
-    maintenance_screen = true;
-    std::snprintf(maintenance_ssid, sizeof maintenance_ssid, "%s", ssid != nullptr ? ssid : "-");
-    std::snprintf(maintenance_detail, sizeof maintenance_detail, "STARTING");
+bool s3_v1_maintenance_status_start(const char* const ssid)  {
+
     return start_ui();
 }
 
 extern "C" void s3_v1_network_status(const bool enabled, const bool connected,
                                      const char* const ssid, const char* const detail) {
-    if (maintenance_screen) {
-        std::snprintf(maintenance_ssid, sizeof maintenance_ssid, "%s",
-                      ssid != nullptr ? ssid : "-");
-        std::snprintf(maintenance_detail, sizeof maintenance_detail, "%s",
-                      detail != nullptr ? detail
-                                        : (connected ? "CONNECTED"
-                                           : enabled ? "CONNECTING"
-                                                     : "OFF"));
-        pedalboard_panel_network(ssid, detail);
-    }
+
     s3_v1_ui_wake();
 }
-
+*/
 // Ask the runtime for a frame. The scheduler coalesces these, so a burst of
 // status updates costs one repaint.
 void s3_v1_ui_wake() {
     //gea::framework::events::Event event{};
     //event.type = gea::framework::events::EventType::Frame;
     //(void)gea::framework::services::FrameScheduler::sendEvent(event);
-    if (pump_task_handle != nullptr)
-        xTaskNotifyGive(pump_task_handle);
+/*    if (pump_task_handle != nullptr)
+        xTaskNotifyGive(pump_task_handle);*/
 }
-
+/*
 extern "C" void s3_v1_ui_counters_reset() {
     ui_runs.store(0U, std::memory_order_relaxed);
     ui_notifies.store(0U, std::memory_order_relaxed);
@@ -227,9 +207,9 @@ extern "C" void s3_v1_ui_counters_reset() {
 }
 
 extern "C" void s3_v1_ui_counters_log() {
-/*    ESP_LOGI(kTag, "pump counters runs=%u notify=%u tuner=%u screen=%s",
+    ESP_LOGI(kTag, "pump counters runs=%u notify=%u tuner=%u screen=%s",
              ui_runs.load(std::memory_order_relaxed), ui_notifies.load(std::memory_order_relaxed),
-             ui_tuner_waits.load(std::memory_order_relaxed), coyopedal_ui_screen_name());*/
+             ui_tuner_waits.load(std::memory_order_relaxed), coyopedal_ui_screen_name());
 }
 
 bool s3_v1_ui_mode(const unsigned mode) {
@@ -238,4 +218,4 @@ bool s3_v1_ui_mode(const unsigned mode) {
     const bool ok = pedalboard_panel_mode(mode);
     s3_v1_ui_wake();
     return ok;
-}
+}*/

@@ -16,7 +16,16 @@ limitations under the License.
 */
 
 #pragma once
-
+#include "json_parser.h"
+#include "json_generator.h"
+typedef struct 
+{    
+    jparse_ctx_t jctx;
+    json_gen_str_t jstr;
+    uint8_t paramsChanged=0;
+    uint8_t presetChanged=0;
+    uint8_t client_connected = 0;
+} tWebConfigData;
 
 // threadsafe API
 

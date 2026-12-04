@@ -23,9 +23,9 @@
 
 
 // Definisci la porta UART e i PIN (cambiali in base al tuo schema)
-#define MIDI_UART_NUM       UART_NUM_1// era la 2
-#define MIDI_TX_PIN         18//17
-#define MIDI_RX_PIN         19//16
+#define MIDI_UART_NUM       UART_NUM_1
+#define MIDI_TX_PIN         16
+#define MIDI_RX_PIN         17
 
 static uint8_t midiChannel=0;
 
@@ -33,8 +33,6 @@ static uint8_t midiChannel=0;
 // Deve essere abbastanza grande da contenere i pacchetti sporadici accumulati tra un polling e l'altro
 #define MIDI_RX_BUF_SIZE  512 
 
-extern uint8_t paramsChanged;
-extern uint8_t presetChanged;
 
 bool midi_manage_PC(uint8_t);
 bool midi_manage_CC(uint8_t, uint8_t);
@@ -43,6 +41,8 @@ bool midi_manage_CC(uint8_t, uint8_t);
 extern void usb_audio_set_pedal_bypass(const bool bypass);
 extern "C" void coyopedal_pedal_dsp_set_pedal_bypass(const bool bypass);
 extern "C" bool coyopedal_ui_control_load_preset(const unsigned index); 
+
+extern tWebConfigData *pWebConfig;
 
 //*************************************************** 
 void setMidiChannel(int ch) 
@@ -170,7 +170,7 @@ bool midi_manage_CC(uint8_t controller, uint8_t value)
     else if(controller == PARAM_CABSIM_BYPASS){}
     else 
         return false;
-    paramsChanged =1;
+    pWebConfig->paramsChanged =1;
     return true;
 }
 
@@ -181,6 +181,6 @@ bool midi_manage_PC(uint8_t nam_preset)
         return false;
     }
     else
-        presetChanged =1;
+        pWebConfig->presetChanged =1;
     return true;
 }

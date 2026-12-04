@@ -36,8 +36,7 @@ limitations under the License.
 #include "ctype.h"
 #include "USB_GUI.h"
 
-#include "json_parser.h"
-#include "json_generator.h"
+
 #include "nam_audio/effects.h"
 #include "storage/factory_presets.h"
 #include "drivers/usb_audio.h"
@@ -50,7 +49,6 @@ limitations under the License.
 #define MAX_PRESETS              20
 
 static const char *TAG = "USB_GUI";
-static uint8_t client_connected = 0;
 
 static void build_params_json(void);
 
@@ -58,12 +56,14 @@ static void build_params_json(void);
 #include "nam_audio/effects.h"
 
 
+extern bool GUI_PORT_MAIN;
+uart_port_t GUI_UART_NUM = (uart_port_t)2;
+
 
 // Definisci la porta UART e i PIN (cambiali in base al tuo schema)
-#define GUI_UART_NUM       UART_NUM_2
+//#define GUI_UART_NUM       UART_NUM_0 // UART_NUM_2
 #define GUI_UART_BUF_SIZE    2048
-#define GUI_TX_PIN 16
-#define GUI_RX_PIN 17
+
 
 bool midi_manage_PC(uint8_t);
 bool midi_manage_CC(uint8_t, uint8_t);
@@ -83,17 +83,11 @@ int startRowDataTransfer(size_t nData);
 static char *localRxBuffer;
 static char *localTxBuffer;
 
-typedef struct 
-{    
-    jparse_ctx_t jctx;
-    json_gen_str_t jstr;
 
-} tWebConfigData;
-tWebConfigData webConfig;  
-tWebConfigData* pWebConfig=&webConfig;
+tWebConfigData WebConfig;
+tWebConfigData* pWebConfig = &WebConfig;
 
-uint8_t paramsChanged=0;
-uint8_t presetChanged=0;
+
 
 
 /*static const char* const gui_block_names[COYOPEDAL_FX_BLOCK_COUNT] = {
@@ -865,7 +859,7 @@ static esp_err_t USB_GUI_DecodeCommand(char *req)
                     else if (strcmp(str_val, "GETCHANGES") == 0)
                     { 
                         // check for any changes
-                        if (paramsChanged)
+                        if (pWebConfig->paramsChanged)
                         {
                             // send current params
                             ESP_LOGI(TAG, "Param update");
@@ -874,10 +868,10 @@ static esp_err_t USB_GUI_DecodeCommand(char *req)
 
                         
                             // build packet and send
-                            paramsChanged = 0;
+                            pWebConfig->paramsChanged = 0;
                         }
     
-                        if (presetChanged)
+                        if (pWebConfig->presetChanged)
                         {
                             // send current preset
                             ESP_LOGI(TAG, "Preset update");
@@ -887,7 +881,7 @@ static esp_err_t USB_GUI_DecodeCommand(char *req)
                         
                             // build packet and send
 
-                            presetChanged = 0;
+                            pWebConfig->presetChanged = 0;
                         }
     
              
@@ -910,10 +904,6 @@ static esp_err_t USB_GUI_DecodeCommand(char *req)
 * RETURN:      none
 * NOTES:       none
 ****************************************************************************/
-static char from_hex(char ch) 
-{
-    return isdigit(ch) ? ch - '0' : tolower(ch) - 'a' + 10;
-}
 
 static inline  uint8_t hex_nibble(char c) {
     if (c >= '0' && c <= '9') return c - '0';
@@ -933,9 +923,11 @@ void manageNAMBjsonStream(void *arg){
     size_t nRead=0, l;
     char* dataPtr=nullptr;
     char fName[32];
-    const char* tokens="{},:\n\r \"";
+    const char* tokens="{},:\n\r\" ";
 
-    ESP_LOGI("IMPORT NAMB", "decoding started ...\n");
+    ESP_LOGI("IMPORT NAMB", "decoding started ...");
+    strcpy(localTxBuffer, "{\"CMD\":\"MESSAGE\",\"DATA\":\"NAMB file trasfer to pedal ended... \"}\n");
+    uart_write_bytes(GUI_UART_NUM, localTxBuffer, strlen(localTxBuffer)); 
     char *p = strtok(localRxBuffer, tokens);
     
     while(p != NULL){
@@ -943,7 +935,7 @@ void manageNAMBjsonStream(void *arg){
         if(strstr(p, "FILE_NAME")){
              p = strtok(NULL, tokens);
             strcpy(fName, p);
-            if((l=strlen(fName))>4)fName[l-4]=(char)0;
+            if((l=strlen(fName))>5)fName[l-5]=(char)0;
         }
         else if(strstr(p, "LENGHT")){
              p = strtok(NULL, tokens);
@@ -959,6 +951,8 @@ void manageNAMBjsonStream(void *arg){
          p = strtok(NULL, tokens);
     }
     ESP_LOGI("IMPORT NAMB", "Import started ...\n");
+    strcpy(localTxBuffer, "{\"CMD\":\"MESSAGE\",\"DATA\":\"NAMB file import started... \"}\n");
+    uart_write_bytes(GUI_UART_NUM, localTxBuffer, strlen(localTxBuffer)); 
 
     if(nRead != nData*2){
         ESP_LOGE("Row data", "transfer error: nData %d; nRead: %d, check:%c%c%c%c%c", nData, nRead, dataPtr[nRead-4], dataPtr[nRead-3], dataPtr[nRead-2],dataPtr[nRead-1],dataPtr[nRead]);
@@ -969,11 +963,16 @@ void manageNAMBjsonStream(void *arg){
     }
     if(coyopedal_model_import(fName, fName, (uint8_t*)localRxBuffer, nData) == ESP_OK){
         ESP_LOGI("IMPORT NAMB ", "ENDED successfully");
-        strcpy(localRxBuffer, "{""CMD"":""GETPROFILENAMES""}");
+        strcpy(localTxBuffer, "{\"CMD\":\"MESSAGE\",\"DATA\":\"NAMB file import successfull... \"}\n");
+        uart_write_bytes(GUI_UART_NUM, localTxBuffer, strlen(localTxBuffer)); 
+        strcpy(localRxBuffer, "{\"CMD\":\"GETPROFILENAMES\"}\n");
         USB_GUI_DecodeCommand(localRxBuffer);
     }
-    else
+    else{
         ESP_LOGE("IMPORT NAMB", "Data Transfer error");
+        strcpy(localTxBuffer, "{\"CMD\":\"MESSAGE\",\"DATA\":\"NAMB file import ERROR... \"}\n");
+        uart_write_bytes(GUI_UART_NUM, localTxBuffer, strlen(localTxBuffer)); 
+    }
     vTaskDelete(NULL);; 
 }
 /****************************************************************************/
@@ -983,19 +982,19 @@ void USB_GUI_CheckData(void) {
     // 1. Controlla velocemente se c'è qualcosa nel buffer hardware
     static size_t index=0;
     static bool busy = false;   
-    int cycle =0;    
+      
     if(busy)return;
 
     // gestire param e preset change proveniente da midi
-    if(paramsChanged ){
-        strcpy (localRxBuffer, "{""CMD"": ""GETPARAMS");
+    if(pWebConfig->paramsChanged ){
+        strcpy (localRxBuffer, "{\"CMD\": \"GETPARAMS");
         USB_GUI_DecodeCommand(localRxBuffer);   
-        paramsChanged=0;
+        pWebConfig->paramsChanged=0;
     }
-    if(presetChanged ){
-        strcpy (localRxBuffer, "{""CMD"": ""GETPARAMS");
+    if(pWebConfig->presetChanged ){
+        strcpy (localRxBuffer, "{\"CMD\": \"GETPARAMS");
         USB_GUI_DecodeCommand(localRxBuffer);   
-        presetChanged=0;
+        pWebConfig->presetChanged=0;
     }
     while(uart_get_buffered_data_len(GUI_UART_NUM, &avBytes) == ESP_OK && avBytes > 0) { // POSSIBLE cc or PC
         
@@ -1031,11 +1030,22 @@ void USB_GUI_CheckData(void) {
 *****************************************************************************/
 void USB_GUI_config(void)
 {
+    uint8_t GUI_TX_PIN = 8;
+    uint8_t GUI_RX_PIN = 18;
 
-
+    if(GUI_PORT_MAIN){
+        GUI_UART_NUM=(uart_port_t)0;
+        GUI_TX_PIN = 43;
+        GUI_RX_PIN = 44;
+    }
+    else{
+        GUI_UART_NUM=(uart_port_t)2;
+        GUI_TX_PIN = 8;
+        GUI_RX_PIN = 18;
+    }   
     // 1. Configura i parametri di comunicazione
     uart_config_t uart_config = {
-        .baud_rate = 19600,                     // <--- Velocità standard MIDI 1.0
+        .baud_rate = 19200,                     // <--- Velocità standard 
         .data_bits = UART_DATA_8_BITS,          // 8 bit di dati
         .parity    = UART_PARITY_DISABLE,       // Nessuna parità
         .stop_bits = UART_STOP_BITS_1,          // 1 bit di stop

@@ -28,6 +28,7 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "esp_spiffs.h"
+#include "esp_ota_ops.h"
 
 //#include "esp_vfs_fat.h"
 
@@ -50,13 +51,11 @@ extern bool coyopedal_library_init();
 //#include "runtime.h"
 //#include "control.h"  //da native ui
 
-#include "nam_audio/effects.h"
 
 #if __has_include("remote_config.h")
 #include "remote_config.h"
 #else
 #define COYOPEDAL_REMOTE_DISABLE_USB_AUDIO 0
-#define COYOPEDAL_REMOTE_WIFI_SSID ""
 #endif
 
 
@@ -65,6 +64,7 @@ extern void USB_GUI_config();
 extern void midiCheckData();
 extern void USB_GUI_CheckData(void);
 
+bool GUI_PORT_MAIN=false;
 
 extern "C" const std::uint8_t kModelStart[] asm("_binary_fallback_model_namb_start");
 extern "C" const std::uint8_t kModelEnd[] asm("_binary_fallback_model_namb_end");
@@ -95,6 +95,154 @@ RTC_NOINIT_ATTR volatile std::uint32_t g_s3_panic_exception;
 RTC_NOINIT_ATTR volatile std::uint32_t g_s3_panic_core;
 RTC_NOINIT_ATTR char g_s3_panic_text[kPanicTextBytes];
 RTC_NOINIT_ATTR char g_s3_panic_task[kPanicTaskBytes];
+
+//#include "led_strip.h"
+
+// Cambia in 38 se sulla tua scheda il LED non si accende sul 48
+
+static const char *TAG = "app_main";
+
+#define DOUBLE_BOOT 1
+#define BOOT_BUTTON_GPIO    GPIO_NUM_0
+#define WINDOW_TIMEOUT_MS   10000   // Finestra di 10 secondi dall'avvio
+#define HOLD_TIME_MS        500     // Pressione minima richiesta (0.5 secondi)
+#define POLL_INTERVAL_MS    50
+
+static const char *STAG = "APP_SWITCHER";
+
+//#pragma once
+
+#include <stdint.h>
+
+// Sostituisci con il tuo pin (es. 48 o 38 sulle schede ESP32-S3-DevKitC)
+#define WS2812_GPIO (gpio_num_t)48
+
+void init_rgb_led(void);
+void set_rgb_led(uint8_t r, uint8_t g, uint8_t b);
+void clear_rgb_led(void);
+
+
+//#define DOUBLE_BOOT 1
+
+//#include "ws2812_s3.h"
+#include "soc/gpio_struct.h"
+
+
+//static portMUX_TYPE ws2812_spinlock = portMUX_INITIALIZER_UNLOCKED;
+
+static inline void delay_cycles(uint32_t cycles) {
+    uint32_t start = esp_cpu_get_cycle_count();
+    while ((esp_cpu_get_cycle_count() - start) < cycles);
+}
+/*
+static inline void gpio_set_high(void) {
+    if (WS2812_GPIO < 32) {
+        GPIO.out_w1ts = (1UL << WS2812_GPIO);
+    } else {
+        GPIO.out1_w1ts.val = (1UL << (WS2812_GPIO - 32));
+    }
+}
+
+static inline void gpio_set_low(void) {
+    if (WS2812_GPIO < 32) {
+        GPIO.out_w1tc = (1UL << WS2812_GPIO);
+    } else {
+        GPIO.out1_w1tc.val = (1UL << (WS2812_GPIO - 32));
+    }
+}
+*/
+void set_rgb_led(uint8_t r, uint8_t g, uint8_t b) {
+    // Ordine GRB richiesto dal WS2812B
+    uint32_t grb = ((uint32_t)g << 16) | ((uint32_t)r << 8) | b;
+
+    // Tempistiche WS2812B calcolate dinamicamente sulla frequenza CPU dell'ESP32-S3 (es. 240 MHz)
+    const uint32_t t0h = (CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ * 350) / 1000; // 350 ns
+    const uint32_t t0l = (CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ * 800) / 1000; // 800 ns
+    const uint32_t t1h = (CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ * 700) / 1000; // 700 ns
+    const uint32_t t1l = (CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ * 600) / 1000; // 600 ns
+
+//    portENTER_CRITICAL(&ws2812_spinlock);
+
+    for (int i = 23; i >= 0; i--) {
+        if (grb & (1UL << i)) {
+            GPIO.out1_w1ts.val = (1UL << (WS2812_GPIO - 32));  // second bank of registers (pin = 48)
+            delay_cycles(t1h);
+            GPIO.out1_w1tc.val = (1UL << (WS2812_GPIO - 32));  // second bank of registers
+            delay_cycles(t1l);
+        } else {
+            GPIO.out1_w1ts.val = (1UL << (WS2812_GPIO - 32));  // second bank of registers
+            delay_cycles(t0h);
+            GPIO.out1_w1tc.val = (1UL << (WS2812_GPIO - 32));  // second bank of registers
+            delay_cycles(t0l);
+        }
+    }
+
+ //   portEXIT_CRITICAL(&ws2812_spinlock);
+}
+
+void clear_rgb_led(void) {
+    set_rgb_led(0, 0, 0);
+}
+
+void init_rgb_led(void) {
+    gpio_reset_pin(WS2812_GPIO);
+    gpio_set_direction(WS2812_GPIO, GPIO_MODE_OUTPUT);
+    gpio_set_level(WS2812_GPIO, 0);
+//    GPIO.out1_w1tc.val = (1UL << (WS2812_GPIO - 32));  // second bank of registers
+    clear_rgb_led(); // Spegne il LED all'avvio
+}
+// used only for double boot.. comment its call in main code if not used
+#ifdef DOUBLE_BOOT
+
+static void boot_button_monitor_task(void *pvParameters) {
+
+    TaskHandle_t parent_handle = (TaskHandle_t)pvParameters;
+    gpio_reset_pin(BOOT_BUTTON_GPIO);
+    gpio_set_direction(BOOT_BUTTON_GPIO, GPIO_MODE_INPUT);
+    gpio_set_pull_mode(BOOT_BUTTON_GPIO, GPIO_PULLUP_ONLY);
+
+    bool blink = true;
+    ESP_LOGI(STAG, "Avviata partizione per NAM. Premi BOOT entro 10s per cambiare app.");
+
+    int elapsed_ms = 0;
+    int pressed_ms = 0;
+
+    while (elapsed_ms < WINDOW_TIMEOUT_MS) {
+        // Il tasto BOOT su ESP32-S3 è attivo basso (0 quando premuto)
+        if (gpio_get_level(BOOT_BUTTON_GPIO) == 0) {
+            pressed_ms += POLL_INTERVAL_MS;
+            if (pressed_ms >= HOLD_TIME_MS) {
+                const esp_partition_t *running = esp_ota_get_running_partition();
+                const esp_partition_t *next = esp_ota_get_next_update_partition(running);
+                /*  if (next != NULL)*/ {
+//                    ESP_LOGW(TAG, "Cambio partizione verso: %s. Riavvio...", next->label);
+                    // Attende il rilascio del tasto per evitare che al riavvio
+                    // il chip entri in modalita' download ROM (UART Bootloader)
+                    while (gpio_get_level(BOOT_BUTTON_GPIO) == 0) {
+                        vTaskDelay(pdMS_TO_TICKS(20));
+                    }
+                    esp_ota_set_boot_partition(next);
+                    esp_restart();
+                }
+            }
+        } else {
+            pressed_ms = 0;
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(POLL_INTERVAL_MS));
+        elapsed_ms += POLL_INTERVAL_MS;
+        if((elapsed_ms % 300) ==0)blink = !blink;
+        if(blink)
+            set_rgb_led(0x00, 0x00, 0x20); // light blue
+        else
+            clear_rgb_led();
+    }
+
+//    ESP_LOGI(STAG, "Finestra di 10s scaduta. Task monitoraggio terminato.");
+    xTaskNotifyGive(parent_handle);
+    vTaskSuspend(NULL); // attende cje la memoria sia liberata
+}    
+#endif
 
 // Runs from the panic context: no locks, no heap, no ESP_LOG. Copy by hand so
 // nothing here can call into flash-resident string code with the cache off.
@@ -344,6 +492,7 @@ void effects_arena_reset() {
 // A maintenance boot runs no effects and needs the memory for Wi-Fi, the HTTP
 // server, BLE and the panel, so it hands the arena to the allocator as a region
 // of its own. The audio boot never calls this and keeps the fixed addresses.
+/*
 void effects_arena_lend_to_heap() {
     const auto start = reinterpret_cast<intptr_t>(g_effects_arena);
     const esp_err_t added = heap_caps_add_region(start, start + kEffectsArenaBytes - 1);
@@ -356,7 +505,7 @@ void effects_arena_lend_to_heap() {
     ESP_LOGI(kTag, "effects arena lent to the heap for this maintenance boot: %u bytes at %p",
              static_cast<unsigned>(kEffectsArenaBytes), static_cast<void*>(g_effects_arena));
 }
-
+*/
 // The reverb's core state is touched at 24 kHz, so it belongs in internal SRAM.
 // When the NAM bank arena cannot supply it, it is taken from the heap before the
 // model loads, but only if the graph can still be placed afterwards: the
@@ -686,6 +835,7 @@ void init_virtual_sd(void) {
     }
     
     ESP_LOGI(TAG, "File System montato con successo in /sdcard");*/
+
 }
 
 
@@ -694,12 +844,25 @@ void init_virtual_sd(void) {
 // the frame loop. Everything below is the pedal's own hardware -- the DSP, the
 // model library and the USB audio host -- which must have its contiguous
 // internal DMA allocations before the panel takes what is left.
+
+
+
+
 extern "C" void app_main(void) {
     // The display's internal DMA reserve belongs to the app, not the runtime
     // (GEA_EMBEDDED_DISPLAY_INTERNAL_RESERVE_BYTES is 0 in package.json). It is
     // taken first and, on an audio boot, released while the graph is placed.
     //coyopedal_remote_capture_logs();
     // Before anything else can overwrite it: why the board came back.
+    init_rgb_led(); 
+
+
+
+//    boot_button_monitor_task();
+    vTaskDelay(pdMS_TO_TICKS(10));
+    set_rgb_led(0x10, 0x10, 0x00); // light yellow
+
+
     report_previous_panic();
 
     //coyopedal_remote_prepare_runtime();
@@ -722,13 +885,21 @@ extern "C" void app_main(void) {
     
     init_virtual_sd();
 
-    const bool audio_boot = true;
-
     // Before anything that can fail: the deadline by which an AUDIO TRY boot
     // must be back on the network, so a pending audio profile or OTA validation
     // keeps control even if the restored preset saturates both cores.
-    
-    
+
+    gpio_reset_pin(GPIO_NUM_21);
+    gpio_set_direction(GPIO_NUM_21, GPIO_MODE_INPUT);
+    gpio_set_pull_mode(GPIO_NUM_21, GPIO_PULLUP_ONLY);
+    if (gpio_get_level(GPIO_NUM_21) == 1) {
+        GUI_PORT_MAIN=true;
+        esp_log_level_set("*", ESP_LOG_NONE);
+    } 
+    else{
+        GUI_PORT_MAIN=false;
+    }
+
     // The USB host starts after the model: usb_audio_start() also creates the
     // two DSP stage workers, and they must not exist before a model does.
 
@@ -843,10 +1014,30 @@ extern "C" void app_main(void) {
     // A measurement window confirms the pedal is engaged through the same
     // UI path the footswitch uses. The UI CHECK line it logs is the evidence.
 
+ //   boot_button_monitor_task();
+
+#ifdef DOUBLE_BOOT
+    TaskHandle_t main_handle = xTaskGetCurrentTaskHandle();
+    TaskHandle_t boot_task_handle = NULL;
+
+
+    if(xTaskCreatePinnedToCore(boot_button_monitor_task, "Boot", 4096, (void *)main_handle, 5,
+                                            &boot_task_handle, 0) == pdPASS){
+                                           
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        vTaskDelay(pdMS_TO_TICKS(100));
+        vTaskDelete(boot_task_handle);
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+#endif
 
     init_Midi();
     USB_GUI_config();
 
+
+    clear_rgb_led();
+    vTaskDelay(pdMS_TO_TICKS(10));
+    set_rgb_led(0x00, 0x00, 0x20); // light blue
     while(true){
         vTaskDelay(pdMS_TO_TICKS(100));
         midiCheckData();

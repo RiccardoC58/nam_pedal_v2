@@ -1,0 +1,58 @@
+ Il volume nell'unit… C non ha etichetta.
+ Numero di serie del volume: EAA3-AFF9
+
+ Directory di C:\Users\ricci\Documents\esp_32_projects\nam_pedal\build
+
+30/10/2026  18:45                 0 project_elf_src_esp32.c
+               1 File              0 byte
+
+ Directory di C:\Users\ricci\Documents\esp_32_projects\nam_pedal\build\bootloader
+
+30/10/2026  18:47                 0 project_elf_src_esp32.c
+               1 File              0 byte
+
+ Directory di C:\Users\ricci\Documents\esp_32_projects\nam_pedal\build\bootloader\CMakeFiles\3.30.2\CompilerIdC
+
+30/10/2026  18:47            28.524 CMakeCCompilerId.c
+               1 File         28.524 byte
+
+ Directory di C:\Users\ricci\Documents\esp_32_projects\nam_pedal\build\CMakeFiles\3.30.2\CompilerIdC
+
+30/10/2026  18:45            28.524 CMakeCCompilerId.c
+               1 File         28.524 byte
+
+ Directory di C:\Users\ricci\Documents\esp_32_projects\nam_pedal\diagnostics
+
+20/09/2026  07:13             8.589 heap_map.c
+               1 File          8.589 byte
+
+ Directory di C:\Users\ricci\Documents\esp_32_projects\nam_pedal\nam_audio\nam
+
+20/09/2026  07:13             3.399 runtime_allocation_plan.c
+               1 File          3.399 byte
+
+ Directory di C:\Users\ricci\Documents\esp_32_projects\nam_pedal\nam_banks
+
+20/09/2026  07:13             6.777 bank_allocator.c
+               1 File          6.777 byte
+
+ Directory di C:\Users\ricci\Documents\esp_32_projects\nam_pedal\services
+
+20/09/2026  07:13             1.165 network_thread.c
+               1 File          1.165 byte
+
+ Directory di C:\Users\ricci\Documents\esp_32_projects\nam_pedal\storage
+
+20/09/2026  07:13             8.111 factory_presets.c
+20/09/2026  07:13             7.054 model_catalog.c
+20/09/2026  07:13            10.226 preset_json.c
+               3 File         25.391 byte
+
+ Directory di C:\Users\ricci\Documents\esp_32_projects\nam_pedal\ui
+
+20/09/2026  07:13             9.584 controls.c
+               1 File          9.584 byte
+
+     Totale file elencati:
+              12 File        111.953 byte
+               0 Directory  69.060.030.464 byte disponibili
