@@ -44,6 +44,10 @@ Midi interface requires some components and wirings: the high level schematic di
 ![Schematic diagram](pictures/ESP32_schematics.png)
 Note that the usb-otg bypass (red short line) is needed if the usb board is not self powered.
 
+The picture below shows the proposed solution monted ona PCB, integrating an optocupler to allow midi control. To debug the code, when pin 21 is shorted to ground and debug messages are sent to com port whereas the user interface uses UART and an uart to USB on pin 18 (TX) and 8 (TX) 
+![The board](pictures/20261204_193534.jpg)
+
+
 ## NAM to NAMB conversion
 To speedup loading of amplifier profiles, NAM A2 files are converted to namb. The gui page "pedal management" can be used for profiles upload and management of presets. A converter running under windows is included in the project foder (namb files), togheter with NAMB files, downloaded from of some reference amplifiers (Fender Clean, Fender deluxe reverb, vox-ac30, Marshall jcm800). 
 The converter syntax is: "nam_converter --slim 1 <input nam file> out namb file>
