@@ -32,6 +32,7 @@ Notes
 #  About the GUI
 The user interface is written in HTML and bootstrap javascript. I am not a js guru, so the interface is basic and probably not optimised. The main page is shown here. the USB cable must be connected between an android platform or PC and the "com" port of the esp32S3 devkit.
 ![GUI Interface](pictures/GUI.png). To use the GUI. the file "index.html" must be copied on the PC or accessed at https://github.com/RiccardoC58/NAM_A2_for_Esp32S3. The interface works for sure with Chrome and Microsoft Edge.
+Note that the funztionality relevent to Cabinet IR is present in the interface but still under test, so not working in the solution
 
 # Loading the code on Esp32S3-Devkit
 The project is available as source code as well as bin code. Once compiled  he bin code can be loaded directly from VS-CODE esp-idf environment or using the Espressif FlashDownloadToool  code (binaries folder), with the following bin codes: bootloader, pedal_code, partition (see picture)
@@ -45,7 +46,8 @@ Note that the usb-otg bypass (red short line) is needed if the usb board is not 
 
 ## NAM to NAMB conversion
 To speedup loading of amplifier profiles, NAM A2 files are converted to namb. The gui page "pedal management" can be used for profiles upload and management of presets. A converter running under windows is included in the project foder (namb files), togheter with NAMB files, downloaded from of some reference amplifiers (Fender Clean, Fender deluxe reverb, vox-ac30, Marshall jcm800). 
+The converter syntax is: "nam_converter --slim 1 <input nam file> out namb file>
 
 ## Double boot option
-Actually I am using the padal with a double boot, in order to be able to select between a tonex  interface and the A2 pedal. Since this may not be of interest undefine "double boot" in the source code.
+Actually I am using the padal with a double boot, in order to be able to select between a code able to add a MIDI interface to Tonex One and the NAM A2 pedal functionality. Since this may not be of interest undefine the "double boot" parameter in the source code before compiling the solution
 
