@@ -1,10 +1,10 @@
-# NAM_pedal_v2: A Full NAM A2 pedal running on esp32S3DevKit, with html GUI and MIDI, derived from "COYOPEDAL" project 
+# NAM_pedal_v2: A Full NAM A2 pedal running on esp32S3DevKit, with html GUI and MIDI interfaces derived from "COYOPEDAL" project 
 ## Short Story of the development
-This project starts from the development COYOPEDAL, an excellent solution developed by Arm...
+This project starts from the development of COYOPEDAL, an excellent solution developed by Armagan Amcalar.
 Nevetheless, I found this solution, based on GEASTACK and running in a rather complex environment, out of my complete control, so I decided to abandon the GEASTACK and use the ESP-IDF environment under VS-CODE. Moreover, I was interested to use the cheap Esp32S3-devkit and in a next future the Esp32P4-pico Wifi, that embeds an es8311 codec interfaced thru I2S.
-For this reaso, I configured the Coypedal code as a VS-CODE project and did some further development as:
+For this reason, I configured the original Coypedal code as a VS-CODE project without GEASTACK and did some further development as:
 
-a) Inclusion of a wired Midi interface to control amplifier and dsp bypassa and enabling of effects
+a) Inclusion of a wired Midi interface to control amplifier and dsp effects, including a separate bypass for amp and effects
 
 b) Develpment of an html User interface connected thru USB, since the WiFi was generating stack overflow and required resources not compatible with the real time processing of NAM and DSP effects.
 
@@ -27,13 +27,25 @@ Notes
 
 1) most of audio boards have low input impedance, not compatible with the guitar pickup impedance. A pratical solution is the use of a wireless audio dongle connecting the guitar to the board.
 
-2) Imported models, once tuned, are loaded in about 500 mS whereas factory models are not cached: require tuning and need about 10 seconds. Tuning of imported model is done once and the whole cycle (tranfer, load, tune) may require some minutes
+2) Imported models, once tuned, are loaded in about 500 mS whereas factory models are actually not cached: require tuning and need about 10 seconds to load. Tuning of imported model is done once and the whole cycle (tranfer, load, tune) may require some minutes
 
-# Loading the code
-The project is available as source code as bin code. The bin code can be loaded directly from VS-CODE esp-idf environment or using the Espressif FlashDownloadToool  code, with the following bin codes: bootloader, pedal_code, partition and OTA (see picture)
+#  About the GUI
+The user interface is written in HTML and bootstrap javascript. I am not a js guru, so the interface is basic and probably not optimised. The main page is shown here. the USB cable must be connected between an android platform or PC and the "com" port of the esp32S3 devkit.
+![GUI Interface](pictures/GUI.png). To use the GUI. the file "index.html" must be copied on the PC or accessed at https://github.com/RiccardoC58/NAM_A2_for_Esp32S3. The interface works for sure with Chrome and Microsoft Edge.
+
+# Loading the code on Esp32S3-Devkit
+The project is available as source code as well as bin code. Once compiled  he bin code can be loaded directly from VS-CODE esp-idf environment or using the Espressif FlashDownloadToool  code (binaries folder), with the following bin codes: bootloader, pedal_code, partition (see picture)
+![binaries loader](pictures/bin_loader.png). In the initial page set esp32s3 and set the files and adresses as shown, then connect and select the com port, erase the chip and the press start.
 
 ## About the hardware
 Midi interface requires some components and wirings: the high level schematic diagram is in the following picture
 
 ![Schematic diagram](pictures/ESP32_schematics.png)
 Note that the usb-otg bypass (red short line) is needed if the usb board is not self powered.
+
+## NAM to NAMB conversion
+To speedup loading of amplifier profiles, NAM A2 files are converted to namb. The gui page "pedal management" can be used for profiles upload and management of presets. A converter running under windows is included in the project foder (namb files), togheter with NAMB files, downloaded from of some reference amplifiers (Fender Clean, Fender deluxe reverb, vox-ac30, Marshall jcm800). 
+
+## Double boot option
+Actually I am using the padal with a double boot, in order to be able to select between a tonex  interface and the A2 pedal. Since this may not be of interest undefine "double boot" in the source code.
+
