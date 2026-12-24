@@ -13,6 +13,8 @@ c) Integration of a Behringer UMC22 audio board
 The User interface allows a near complete control of the board and import of .namb profiles. Generation of these profiles is done by a companion code.
 With respect to the Coyopedal solution, the mainteinance mode is no more needed.
 
+Project Address: <https://github.com/RiccardoC58/nam_pedal_v2>
+
 ## Using the pedal
 The use is simple: 
 
