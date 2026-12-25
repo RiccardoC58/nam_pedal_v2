@@ -13,6 +13,10 @@ c) Integration of a Behringer UMC22 audio board
 The User interface allows a near complete control of the board and import of .namb profiles. Generation of these profiles is done by a companion code.
 With respect to the Coyopedal solution, the mainteinance mode is no more needed.
 
+Project Address: <https://github.com/RiccardoC58/nam_pedal_v2>
+
+The source code, even if working, still contains dead code that will be eliminated in the next release.
+
 ## Using the pedal
 The use is simple: 
 
@@ -51,7 +55,3 @@ The picture below shows the proposed solution monted ona PCB, integrating an opt
 ## NAM to NAMB conversion
 To speedup loading of amplifier profiles, NAM A2 files are converted to namb. The gui page "pedal management" can be used for profiles upload and management of presets. A converter running under windows is included in the project foder (namb files), togheter with NAMB files, downloaded from of some reference amplifiers (Fender Clean, Fender deluxe reverb, vox-ac30, Marshall jcm800). 
 The converter syntax is: "nam_converter --slim 1 <input nam file> out namb file>
-
-## Double boot option
-Actually I am using the padal with a double boot, in order to be able to select between a code able to add a MIDI interface to Tonex One and the NAM A2 pedal functionality. Since this may not be of interest undefine the "double boot" parameter in the source code before compiling the solution
-
