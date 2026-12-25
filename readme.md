@@ -15,6 +15,8 @@ With respect to the Coyopedal solution, the mainteinance mode is no more needed.
 
 Project Address: <https://github.com/RiccardoC58/nam_pedal_v2>
 
+The source code, even if working, still contains dead code that will be eliminated in the next release.
+
 ## Using the pedal
 The use is simple: 
 
